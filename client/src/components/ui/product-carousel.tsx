@@ -1,6 +1,6 @@
 import * as React from "react";
-import { motion } from "framer-motion";
-import { ShoppingCart, MessageCircle } from "lucide-react";
+import { AnimatePresence, motion } from "framer-motion";
+import { ArrowUpRight, MessageCircle, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { InfiniteSlider } from "@/components/ui/infinite-slider";
 import { formatProductPrice, optimizedProductImageUrl, productWhatsAppLink } from "@/lib/product-utils";
@@ -24,61 +24,204 @@ interface ProductCardProps {
 }
 
 const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
+  const [hovered, setHovered] = React.useState(false);
+  const [focused, setFocused] = React.useState(false);
+  const [tapped, setTapped] = React.useState(false);
+  const isOpen = hovered || focused || tapped;
+  const price = formatProductPrice(product.price, product.currency);
+  const image = product.imageUrl ? optimizedProductImageUrl(product.imageUrl, 720) : null;
+
   return (
-    <div
-      className="group w-[min(20rem,calc(100vw-3rem))] flex-shrink-0 cursor-pointer sm:w-72 lg:w-80"
-      onClick={() => onClick?.(product)}
+    <motion.article
+      layout
+      className="group relative h-[430px] w-[min(20rem,calc(100vw-3rem))] flex-shrink-0 cursor-pointer overflow-hidden rounded-[24px] bg-white text-slate-950 shadow-[0_20px_50px_-28px_rgba(15,23,42,.55)] ring-1 ring-black/10 outline-none focus-visible:ring-2 focus-visible:ring-sky-600 sm:w-72 lg:w-80"
+      onPointerEnter={(event) => {
+        if (event.pointerType === "mouse") setHovered(true);
+      }}
+      onPointerLeave={(event) => {
+        if (event.pointerType === "mouse") setHovered(false);
+      }}
+      onPointerUp={(event) => {
+        if (event.pointerType === "mouse") return;
+        const target = event.target;
+        if (target instanceof Element && target.closest("a,button")) return;
+        event.stopPropagation();
+        setTapped((value) => !value);
+      }}
+      onClick={(event) => {
+        const target = event.target;
+        if (target instanceof Element && target.closest("a,button")) return;
+        if (window.matchMedia("(hover: hover)").matches) onClick?.(product);
+      }}
+      onFocusCapture={() => setFocused(true)}
+      onBlurCapture={(event) => {
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
+          setFocused(false);
+        }
+      }}
+      onKeyDown={(event) => {
+        if (event.key === "Escape") {
+          setFocused(false);
+          setTapped(false);
+        }
+        if (
+          (event.key === "Enter" || event.key === " ") &&
+          event.target === event.currentTarget &&
+          !window.matchMedia("(hover: none)").matches
+        ) {
+          event.preventDefault();
+          onClick?.(product);
+        }
+      }}
+      tabIndex={0}
+      role="group"
+      aria-label={`${product.brand} ${product.name}`}
+      data-open={isOpen ? "true" : "false"}
       data-testid={`carousel-card-${product.id}`}
       data-analytics-product-name={product.name}
     >
-      <div className="flex flex-col overflow-hidden rounded-xl border border-border bg-card text-card-foreground transition-all duration-300 hover:shadow-md hover:-translate-y-0.5">
-        {/* Görsel */}
-        <div className="relative h-52 overflow-hidden bg-muted sm:h-56">
-          {product.imageUrl ? (
-            <img
-              src={optimizedProductImageUrl(product.imageUrl, 640)}
-              alt={product.name}
-              className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
-            />
-          ) : (
-            <div className="flex flex-col items-center gap-2 text-muted-foreground/40">
-              <ShoppingCart className="h-10 w-10" />
-            </div>
-          )}
-          <div className="absolute left-2 top-2 rounded-md px-2 py-0.5 text-xs font-semibold bg-slate-100 text-slate-600">
-            Stok bilgisi sorunuz
+      <motion.div
+        className="absolute overflow-hidden bg-slate-900"
+        animate={{
+          top: isOpen ? 12 : 0,
+          left: isOpen ? 12 : 0,
+          right: isOpen ? 12 : 0,
+          height: isOpen ? 182 : 430,
+          borderRadius: isOpen ? 18 : 24,
+        }}
+        transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
+      >
+        {image ? (
+          <img
+            src={image}
+            alt={product.name}
+            loading="lazy"
+            className="h-full w-full select-none object-cover"
+            draggable={false}
+          />
+        ) : (
+          <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-700 to-slate-950">
+            <Package className="h-14 w-14 text-white/35" aria-hidden="true" />
           </div>
+        )}
+        <motion.div
+          className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-slate-950/35"
+          animate={{ opacity: isOpen ? 0.08 : 1 }}
+          transition={{ duration: 0.3 }}
+        />
+        <div className="absolute left-3 top-3 rounded-full border border-white/25 bg-slate-950/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-md">
+          {product.inStock ? "STOKTA" : "STOK BİLGİSİ SORUN"}
         </div>
+      </motion.div>
 
-        {/* Detaylar */}
-        <div className="flex flex-col space-y-4 p-5">
-          <h3 className="line-clamp-2 h-12 text-base font-semibold leading-snug text-foreground">
-            {product.name}
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            {product.brand} · {product.category}
-          </p>
-          {formatProductPrice(product.price, product.currency) && (
-            <p className="text-lg font-bold tracking-tight text-foreground">
-              {formatProductPrice(product.price, product.currency)}
-            </p>
-          )}
-
-          <motion.a
-            href={productWhatsAppLink(product)}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(event) => event.stopPropagation()}
-            whileTap={{ scale: 0.95 }}
-            className="flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#25D366] py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#20ba5a]"
-            data-testid={`button-add-${product.id}`}
+      <AnimatePresence initial={false}>
+        {!isOpen && (
+          <motion.div
+            key="rest-face"
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.24 }}
+            className="pointer-events-none absolute inset-x-5 bottom-5 z-10 text-white"
           >
-            <MessageCircle className="h-3 w-3" />
-            WhatsApp’tan Fiyat Sor
-          </motion.a>
-        </div>
-      </div>
-    </div>
+            <p className="mb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-white/70">
+              {product.brand} <span className="mx-1 text-white/40">/</span> {product.category}
+            </p>
+            <h3 className="line-clamp-2 text-xl font-semibold leading-tight tracking-tight">
+              {product.name}
+            </h3>
+            {price && <p className="mt-3 text-lg font-semibold tracking-tight">{price}</p>}
+            <p className="mt-3 text-[10px] font-semibold uppercase tracking-[0.18em] text-white/65">
+              Detaylar için dokunun
+            </p>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        aria-label={isOpen ? `${product.name} ayrıntılarını kapat` : `${product.name} ayrıntılarını aç`}
+        onClick={(event) => {
+          event.stopPropagation();
+          if (isOpen) {
+            setHovered(false);
+            setFocused(false);
+            setTapped(false);
+            event.currentTarget.blur();
+          } else {
+            setTapped(true);
+          }
+        }}
+        className="absolute right-4 top-4 z-20 flex h-9 items-center gap-1.5 rounded-full border border-white/30 bg-slate-950/35 px-3 text-[11px] font-semibold text-white backdrop-blur-md transition-colors hover:bg-slate-950/55 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+      >
+        {isOpen ? "Kapat" : "Detay"}
+        <ArrowUpRight className={`h-3.5 w-3.5 transition-transform ${isOpen ? "rotate-45" : ""}`} />
+      </button>
+
+      <AnimatePresence>
+        {isOpen && (
+          <motion.div
+            key="detail-face"
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 10 }}
+            transition={{ duration: 0.3, delay: 0.08 }}
+            className="absolute inset-x-4 bottom-4 z-10 flex flex-col text-slate-950"
+          >
+            <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.18em] text-sky-700">
+              {product.brand} <span className="mx-1 text-slate-300">/</span> {product.category}
+            </p>
+            <h3 className="line-clamp-2 text-lg font-semibold leading-tight tracking-tight">
+              {product.name}
+            </h3>
+            {product.partNumber && (
+              <p className="mt-1 truncate font-mono text-[11px] text-slate-500">
+                Parça no: {product.partNumber}
+              </p>
+            )}
+            {product.description && (
+              <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-slate-600">
+                {product.description}
+              </p>
+            )}
+            <div className="mt-auto flex items-end justify-between gap-3 pt-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-slate-500">
+                  {product.inStock ? "Stokta" : "Stok bilgisi sorunuz"}
+                </p>
+                {price && <p className="mt-0.5 truncate text-lg font-bold tracking-tight">{price}</p>}
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <motion.a
+                  href={productWhatsAppLink(product)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={(event) => event.stopPropagation()}
+                  whileTap={{ scale: 0.96 }}
+                  className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#25D366] px-3 text-xs font-bold text-white transition-colors hover:bg-[#20ba5a]"
+                  data-testid={`button-add-${product.id}`}
+                >
+                  <MessageCircle className="h-3.5 w-3.5" />
+                  Fiyat sor
+                </motion.a>
+                <button
+                  type="button"
+                  onClick={(event) => {
+                    event.stopPropagation();
+                    onClick?.(product);
+                  }}
+                  className="flex h-10 items-center justify-center rounded-full bg-slate-950 px-4 text-xs font-bold text-white transition-colors hover:bg-slate-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-slate-950"
+                  data-testid={`button-details-${product.id}`}
+                >
+                  İncele
+                </button>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.article>
   );
 };
 
@@ -123,7 +266,7 @@ export const ProductCarousel = React.forwardRef<HTMLDivElement, ProductCarouselP
             ))}
           </div>
         ) : (
-          <div className="relative h-[370px]">
+          <div className="relative h-[430px]">
             <InfiniteSlider
               gap={24}
               duration={45}
