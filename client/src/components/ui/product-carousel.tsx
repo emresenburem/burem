@@ -3,7 +3,8 @@ import { AnimatePresence, motion } from "framer-motion";
 import { ArrowUpRight, MessageCircle, Package } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { InfiniteSlider } from "@/components/ui/infinite-slider";
-import { formatProductPrice, optimizedProductImageUrl, productWhatsAppLink } from "@/lib/product-utils";
+import { formatProductPrice, productWhatsAppLink } from "@/lib/product-utils";
+import StoreProductImageGallery from "@/components/store-product-image-gallery";
 
 export interface CarouselProduct {
   id: string | number;
@@ -11,6 +12,7 @@ export interface CarouselProduct {
   brand: string;
   category: string;
   imageUrl?: string | null;
+  images?: Array<{ imageUrl: string }>;
   inStock: boolean;
   description?: string | null;
   partNumber?: string | null;
@@ -29,7 +31,11 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
   const [tapped, setTapped] = React.useState(false);
   const isOpen = hovered || focused || tapped;
   const price = formatProductPrice(product.price, product.currency);
-  const image = product.imageUrl ? optimizedProductImageUrl(product.imageUrl, 720) : null;
+  const imageUrls = product.images?.length
+    ? product.images.map((image) => image.imageUrl)
+    : product.imageUrl
+      ? [product.imageUrl]
+      : [];
 
   return (
     <motion.article
@@ -91,25 +97,26 @@ const ProductCard: React.FC<ProductCardProps> = ({ product, onClick }) => {
         }}
         transition={{ duration: 0.48, ease: [0.22, 1, 0.36, 1] }}
       >
-        {image ? (
-          <img
-            src={image}
-            alt={product.name}
-            loading="lazy"
-            className="h-full w-full select-none object-cover"
-            draggable={false}
-          />
-        ) : (
-          <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-700 to-slate-950">
-            <Package className="h-14 w-14 text-white/35" aria-hidden="true" />
-          </div>
-        )}
-        <motion.div
-          className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-slate-950/35"
-          animate={{ opacity: isOpen ? 0.08 : 1 }}
-          transition={{ duration: 0.3 }}
+        <StoreProductImageGallery
+          imageUrls={imageUrls}
+          alt={product.name}
+          width={720}
+          fill
+          imageClassName="h-full w-full select-none object-cover"
+          overlay={
+            <motion.div
+              className="pointer-events-none absolute inset-0 z-10 bg-gradient-to-t from-slate-950/90 via-slate-950/15 to-slate-950/35"
+              animate={{ opacity: isOpen ? 0.08 : 1 }}
+              transition={{ duration: 0.3 }}
+            />
+          }
+          fallback={
+            <div className="flex h-full items-center justify-center bg-gradient-to-br from-slate-700 to-slate-950">
+              <Package className="h-14 w-14 text-white/35" aria-hidden="true" />
+            </div>
+          }
         />
-        <div className="absolute left-3 top-3 rounded-full border border-white/25 bg-slate-950/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-md">
+        <div className="pointer-events-none absolute left-3 top-3 z-20 rounded-full border border-white/25 bg-slate-950/45 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-white backdrop-blur-md">
           {product.inStock ? "STOKTA" : "STOK BİLGİSİ SORUN"}
         </div>
       </motion.div>

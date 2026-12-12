@@ -8,7 +8,7 @@ import { SparklesCore } from "@/components/ui/sparkles-core";
 import { HeaderLogo } from "@/components/header-logo";
 import { SparkleButton } from "@/components/ui/sparkle-button";
 import { useQuery } from "@tanstack/react-query";
-import type { Product } from "@shared/schema";
+import type { ProductWithImages } from "@shared/schema";
 import useSound from "use-sound";
 import {
   CheckCircle2,
@@ -772,7 +772,7 @@ function ReferencesSlider() {
 
 function ProductsShowcase() {
   const [, setLocation] = useLocation();
-  const { data: products = [], isLoading } = useQuery<Product[]>({
+  const { data: products = [], isLoading } = useQuery<ProductWithImages[]>({
     queryKey: ["/api/products"],
     queryFn: async () => {
       const res = await fetch("/api/products");
@@ -922,7 +922,7 @@ export default function HomePage() {
       transition={{ duration: 0.45, ease: [0.4, 0, 0.2, 1] }}
     />
     <motion.div 
-        className="min-h-screen bg-background text-foreground" 
+        className="min-h-screen bg-background text-foreground"
         onClick={handleGlobalClick}
         initial={isMobile ? { opacity: 0 } : { opacity: 0, filter: "blur(12px)" }}
         animate={isMobile ? { opacity: 1 } : { opacity: 1, filter: "blur(0px)" }}
@@ -1119,30 +1119,46 @@ export default function HomePage() {
 
       <section
         aria-label="Burem Elektronik’in hizmet verdiği marka logoları"
-        className="relative overflow-hidden border-b border-border/40 bg-background/55 px-0 py-7 backdrop-blur-sm sm:py-9"
+        className="relative overflow-hidden border-b border-border/40 bg-background/55 px-4 py-6 backdrop-blur-sm sm:py-8"
       >
-        <div className="flex w-full flex-col items-center gap-4 sm:gap-6">
+        <div className="mx-auto flex w-full max-w-6xl flex-col items-center gap-4 sm:gap-6">
           <LogoCarousel
-            logos={BRANDS.map(({ name, logo, scale }) => ({
+            logos={BRANDS.map(({ name, logo }) => ({
               name,
               logo,
-              scale:
-                name === "Baumüller" || name === "Baumuller" ? 1.7 :
-                name === "ABB" ? 0.5 :
-                name === "Omron" ? 1.35 :
-                name === "B&R" ? 0.68 :
-                name === "Panasonic" ? 1.35 :
-                name === "Control Techniques" ? 2 :
-                name === "Lenze" ? 0.72 :
-                name === "Mitsubishi" ? 0.72 :
-                name === "KEB" ? 0.6 :
-                name === "Allen Bradley" || name === "Allen-Bradley" ? 1.8 :
-                name === "Beckhoff" ? 0.4 :
-                scale,
+              scale: ({
+                Baumüller: 1.55,
+                Siemens: 1.32,
+                ABB: 0.56,
+                Schneider: 1.2,
+                Fanuc: 1.02,
+                Yaskawa: 1.04,
+                Omron: 1.02,
+                Lenze: 1.12,
+                Mitsubishi: 1.02,
+                Danfoss: 1.06,
+                Delta: 1.04,
+                Beckhoff: 1.08,
+                "Allen Bradley": 1.06,
+                Fuji: 1.04,
+                HAAS: 1.02,
+                SEW: 1.04,
+                MAZAK: 1.04,
+                Rexroth: 1.04,
+                Panasonic: 1.08,
+                "B&R": 1,
+                "Control Techniques": 1.04,
+                KEB: 1.08,
+                Heidenhain: 1,
+                Okuma: 1,
+                Mecasonic: 1,
+                FIDA: 1,
+              } as Record<string, number>)[name] ?? 1,
             }))}
             columnCount={4}
             mobileColumnCount={3}
             cycleInterval={3000}
+            gridLayout
           />
         </div>
       </section>
